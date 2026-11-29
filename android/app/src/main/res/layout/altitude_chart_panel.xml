@@ -89,6 +89,20 @@
       android:layout_gravity="center_vertical" />
   </LinearLayout>
 
+  <com.google.android.material.textview.MaterialTextView
+    android:id="@+id/ev_route_charging"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:visibility="gone" />
+
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/ev_route_add_stops"
+    style="@style/Widget.Material3.Button.TextButton"
+    android:text="@string/ev_route_add_stops"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:visibility="gone" />
+
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
