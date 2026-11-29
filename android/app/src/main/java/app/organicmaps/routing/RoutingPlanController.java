@@ -231,6 +231,11 @@ public class RoutingPlanController extends ToolbarController
     mRoutingBottomMenuController.showAltitudeChartAndRoutingDetails();
   }
 
+  void onRoutePlanHidden()
+  {
+    mRoutingBottomMenuController.updateEvBuildStatus(false);
+  }
+
   public void updateBuildProgress(int progress, @NonNull Router router)
   {
     UiUtils.invisible(mProgressVehicle, mProgressPedestrian, mProgressTransit, mProgressBicycle, mProgressRuler);

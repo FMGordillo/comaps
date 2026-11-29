@@ -55,6 +55,8 @@ public final class EvRoutePanel
       mAddingStops = false;
     if (!routing.isPlanning())
       setDestination(null);
+    else if (routing.isBuilding() && !mSkipped.isEmpty())
+      updateDestination();
     boolean building = visible && routing.isPlanning() && routing.isVehicleRouterType() && routing.isBuilding();
     mBuildStatus.setVisibility(building ? View.VISIBLE : View.GONE);
     if (building)
@@ -70,6 +72,12 @@ public final class EvRoutePanel
     mSkipped.clear();
   }
 
+  private void updateDestination()
+  {
+    var destination = RoutingController.get().getEndPoint();
+    setDestination(destination == null ? null : new EvChargingPlanner.Location(destination.getLat(), destination.getLon()));
+  }
+
   public void show(boolean carPlanning)
   {
     if (!carPlanning)
@@ -81,8 +89,7 @@ public final class EvRoutePanel
     }
 
     Context context = mSummary.getContext();
-    var destination = RoutingController.get().getEndPoint();
-    setDestination(destination == null ? null : new EvChargingPlanner.Location(destination.getLat(), destination.getLon()));
+    updateDestination();
     var request = new Request(RoutingController.get().getRouteGeometry().mRevision, EvSettingsFragment.read(context),
                               EvSettingsFragment.preferredBrands(context), Set.copyOf(mSkipped));
     if (request.equals(mRequest))
