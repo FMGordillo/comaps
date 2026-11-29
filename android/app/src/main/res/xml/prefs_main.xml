@@ -25,6 +25,12 @@
     android:summary="@string/prefs_group_map_appearance_summary" />
 
   <PreferenceScreen
+    android:key="pref_screen_ev"
+    android:title="@string/ev_settings"
+    app:fragment="app.organicmaps.settings.EvSettingsFragment"
+    app:icon="@drawable/ic_eco" />
+
+  <PreferenceScreen
     android:key="pref_screen_interface"
     android:title="@string/prefs_group_interface"
     app:fragment="app.organicmaps.settings.InterfaceSettingsFragment"

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto">
+
+  <ListPreference
+    android:key="ev_car"
+    android:title="@string/ev_car"
+    android:defaultValue="52"
+    android:entries="@array/ev_cars"
+    android:entryValues="@array/ev_car_values"
+    app:useSimpleSummaryProvider="true" />
+
+  <SeekBarPreference
+    android:key="ev_departure"
+    android:title="@string/ev_departure"
+    android:defaultValue="90"
+    android:max="100"
+    app:showSeekBarValue="true" />
+  <SeekBarPreference
+    android:key="ev_reserve"
+    android:title="@string/ev_reserve"
+    android:defaultValue="10"
+    android:max="99"
+    app:showSeekBarValue="true" />
+  <SeekBarPreference
+    android:key="ev_arrival"
+    android:title="@string/ev_arrival"
+    android:defaultValue="10"
+    android:max="100"
+    app:showSeekBarValue="true" />
+  <SeekBarPreference
+    android:key="ev_target"
+    android:title="@string/ev_target"
+    android:defaultValue="80"
+    android:max="100"
+    app:min="1"
+    app:showSeekBarValue="true" />
+  <SeekBarPreference
+    android:key="ev_temperature"
+    android:title="@string/ev_temperature"
+    android:defaultValue="20"
+    android:max="60"
+    app:min="-50"
+    app:showSeekBarValue="true" />
+  <SeekBarPreference
+    android:key="ev_calibration"
+    android:title="@string/ev_calibration"
+    android:defaultValue="100"
+    android:max="200"
+    app:min="50"
+    app:showSeekBarValue="true" />
+</androidx.preference.PreferenceScreen>

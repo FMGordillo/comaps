@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ev_settings">EV planning</string>
+  <string name="ev_car">Car preset</string>
+  <string name="ev_departure">Departure battery (%)</string>
+  <string name="ev_reserve">En-route reserve (%)</string>
+  <string name="ev_arrival">Minimum arrival battery (%)</string>
+  <string name="ev_target">Charge target (%)</string>
+  <string name="ev_temperature">Outside temperature (°C)</string>
+  <string name="ev_calibration">Consumption calibration (%)</string>
+  <string name="ev_target_error">Charge target must be above the en-route reserve.</string>
+  <string-array name="ev_cars">
+    <item>Renault 5 E-Tech 52 kWh</item>
+    <item>Renault 5 E-Tech 40 kWh</item>
+  </string-array>
+  <string-array name="ev_car_values" translatable="false">
+    <item>52</item>
+    <item>40</item>
+  </string-array>
+</resources>
