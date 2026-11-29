@@ -51,7 +51,7 @@ public class RoutingPlanFragment extends BaseMwmFragment
       ((MwmActivity) requireActivity()).exitRoutePreview();
       return true;
     }
-    return RoutingController.get().cancel();
+    return RoutingController.get().cancelOrUndoPlannedStops();
   }
 
   public void restoreRoutingPanelState(@NonNull Bundle state)

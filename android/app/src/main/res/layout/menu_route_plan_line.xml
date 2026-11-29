@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
-  android:orientation="horizontal"
+  android:orientation="vertical"
   android:layout_width="match_parent"
   android:layout_height="wrap_content">
 
-  <include layout="@layout/altitude_chart_panel" />
   <include layout="@layout/ev_route_build_status" />
+  <include layout="@layout/altitude_chart_panel" />
 
   <include layout="@layout/routing_bottom_panel_transit"/>
 

@@ -179,7 +179,7 @@ public class RoutingPlanController extends ToolbarController
     // See {@link #RoutingBottomMenuController.setStartButton()}.
     if (RoutingController.get().isNavigating())
       return;
-    RoutingController.get().cancel();
+    RoutingController.get().cancelOrUndoPlannedStops();
   }
 
   boolean checkFrameHeight()
@@ -292,7 +292,10 @@ public class RoutingPlanController extends ToolbarController
     mIsPreviewingTurn = isPreviewing;
 
     if (isPreviewing)
+    {
+      mRoutingBottomMenuController.updateEvBuildStatus(false);
       mRoutingBottomMenuController.hideAltitudeChartAndRoutingDetails();
+    }
     else if (wasPreviewing)
       updateProgressLabels();
   }

@@ -17,7 +17,10 @@
   <string name="ev_route_skip_stop">Skip a charger</string>
   <string name="ev_route_skip_title">Skip a charger for this route</string>
   <string name="ev_route_building">Building driving route…</string>
-  <string name="ev_route_adding">Adding stops and rebuilding route…</string>
+  <string name="ev_route_adding">Rebuilding route via %1$s…</string>
+  <string name="ev_route_build_progress">%1$s %2$d%% · %3$s elapsed</string>
+  <string name="ev_route_build_elapsed">%1$s %2$s elapsed</string>
+  <string name="ev_route_missing_maps">Missing maps: %1$s</string>
   <string name="ev_route_estimating">Estimating battery use…</string>
   <string name="ev_route_finding_stops">Finding offline CCS chargers…</string>
   <string name="ev_route_chargers_unavailable">Offline charger data unavailable.</string>
