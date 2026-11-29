@@ -1,0 +1,71 @@
+name: Android prerelease
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prerelease:
+    if: github.repository == 'FMGordillo/comaps' && github.ref == 'refs/heads/main' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      SKIP_MAP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 200
+          persist-credentials: false
+
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287 # v5.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ninja-build qt6-base-dev qt6-declarative-dev qt6-positioning-dev \
+            libqt6svg6-dev libqt6opengl6-dev optipng libfreetype-dev libharfbuzz-dev \
+            libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev python3-venv zlib1g-dev
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'platforms;android-36' 'build-tools;35.0.0' 'ndk;28.2.13676358'
+
+      - name: Configure ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: android-prerelease-arm64
+
+      - name: Build F-Droid ARM64 debug APK
+        shell: bash
+        working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: ./gradlew -Parm64 assembleFdroidDebug
+
+      - name: Publish prerelease APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          apks=(android/app/build/outputs/apk/fdroid/debug/CoMaps-*.apk)
+          if (( ${#apks[@]} != 1 )); then
+            echo '::error::Expected one F-Droid ARM64 APK.'
+            exit 1
+          fi
+          tag="ci-$GITHUB_RUN_NUMBER"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" --clobber "${apks[0]}"
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
+              --title "CoMaps Android prerelease (${GITHUB_SHA::7})" "${apks[0]}"
+          fi
