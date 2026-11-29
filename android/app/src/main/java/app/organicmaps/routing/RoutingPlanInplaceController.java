@@ -38,6 +38,8 @@ public class RoutingPlanInplaceController extends RoutingPlanController
     }
     if (show)
       UiUtils.show(getFrame());
+    else
+      onRoutePlanHidden();
 
     mAnimator = animateFrame(show, () -> {
       if (!show)

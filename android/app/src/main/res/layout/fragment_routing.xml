@@ -7,6 +7,7 @@
   android:orientation="vertical"
   android:clickable="true">
   <include layout="@layout/routing_plan"/>
+  <include layout="@layout/ev_route_build_status" />
 
   <include
       layout="@layout/route_preview"

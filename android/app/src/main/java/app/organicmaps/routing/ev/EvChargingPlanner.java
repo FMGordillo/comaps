@@ -4,6 +4,7 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 final class EvChargingPlanner
@@ -11,55 +12,36 @@ final class EvChargingPlanner
   private static final Pattern NON_ALPHANUMERIC = Pattern.compile("[^\\p{L}\\p{N}]");
   private static final double METERS_PER_DEGREE = 111_195;
   private static final double CORRIDOR_METERS = 2000;
+  private static final double FAST_KW = 50;
 
-  record Station(double lat, double lon, String name, String operator, String network, String brand, double kw) {}
-  record Candidate(Station station, int index, int leg) {}
-  record Stop(Candidate candidate, double minutes) {}
-  record Filter(String mode, String names)
+  record Location(double lat, double lon) {}
+  record Station(double lat, double lon, String name, String brand, double kw)
   {
-    boolean includes(Station station, List<String> networks)
+    Location location()
     {
-      if ("any".equals(mode) || ("exclude".equals(mode) && networks.isEmpty()))
-        return true;
-      boolean matches = List.of(station.operator(), station.network(), station.brand(), station.name()).stream()
-          .map(EvChargingPlanner::networkKey)
-          .anyMatch(field -> networks.stream().anyMatch(field::contains));
-      return "only".equals(mode) == matches;
-    }
-
-    List<String> networks()
-    {
-      List<String> networks = new ArrayList<>();
-      for (String name : names.split(","))
-      {
-        switch (networkKey(name))
-        {
-        case "" -> {}
-        case "teslasupercharger" -> networks.addAll(List.of("tesla", "supercharger"));
-        case "moevecepsa" -> networks.addAll(List.of("moeve", "cepsa"));
-        default -> networks.add(networkKey(name));
-        }
-      }
-      return networks;
+      return new Location(lat, lon);
     }
   }
+  record Candidate(Station station, int index, int leg) {}
+  record Stop(Candidate candidate, double minutes) {}
 
   private EvChargingPlanner() {}
 
-  private static String networkKey(String name)
+  static String brandKey(String name)
   {
     return NON_ALPHANUMERIC.matcher(Normalizer.normalize(name, Normalizer.Form.NFD).toLowerCase(Locale.ROOT))
         .replaceAll("");
   }
 
-  static List<Stop> plan(List<EvRoute.Sample> points, List<Station> stations, EvEnergy.Settings settings, Filter filter)
+  static List<Stop> plan(List<EvRoute.Sample> points, List<Station> stations, EvEnergy.Settings settings,
+                         Set<String> preferredBrands, Set<Location> skipped)
   {
     if (settings.departure() == 0 || settings.departure() < settings.reserve())
       return List.of();
 
     int last = points.size() - 1;
     var atPoint = new Candidate[points.size()];
-    var networks = filter.networks();
+    int capKw = settings.car().maxChargeKw;
     double south = 90, north = -90, west = 180, east = -180;
     for (EvRoute.Sample point : points)
     {
@@ -73,13 +55,14 @@ final class EvChargingPlanner
       double latMargin = CORRIDOR_METERS / METERS_PER_DEGREE;
       double lonMargin = latMargin / Math.cos(Math.toRadians(station.lat()));
       if (station.lat() < south - latMargin || station.lat() > north + latMargin || station.lon() < west - lonMargin
-          || station.lon() > east + lonMargin || !filter.includes(station, networks))
+          || station.lon() > east + lonMargin || (station.kw() > 0 && station.kw() < FAST_KW)
+          || skipped.contains(station.location()))
         continue;
       Candidate candidate = project(points, station);
       if (candidate != null && candidate.index() < last)
       {
         Candidate previous = atPoint[candidate.index()];
-        if (previous == null || station.kw() > previous.station().kw())
+        if (previous == null || ranksHigher(station, previous.station(), preferredBrands, capKw))
           atPoint[candidate.index()] = candidate;
       }
     }
@@ -111,7 +94,7 @@ final class EvChargingPlanner
         if (atPoint[end] != null && soc < settings.target())
           reachable.add(new Reachable(atPoint[end], soc));
       }
-      Reachable best = pick(reachable, points, settings.car().maxChargeKw);
+      Reachable best = pick(reachable, points, preferredBrands, capKw);
       if (best == null)
         break;
       start = best.candidate().index();
@@ -132,11 +115,10 @@ final class EvChargingPlanner
     }
   }
 
-  private static Reachable pick(List<Reachable> reachable, List<EvRoute.Sample> points, int capKw)
+  private static Reachable pick(List<Reachable> reachable, List<EvRoute.Sample> points, Set<String> preferredBrands,
+                                int capKw)
   {
-    double threshold = reachable.stream().anyMatch(candidate -> candidate.kw() >= 50) ? 50
-                       : reachable.stream().anyMatch(candidate -> candidate.kw() > 0) ? Double.MIN_VALUE
-                                                                                   : 0;
+    double threshold = reachable.stream().anyMatch(candidate -> candidate.kw() >= FAST_KW) ? FAST_KW : 0;
     Reachable best = null;
     double farthest = 0;
     for (int i = reachable.size() - 1; i >= 0; --i)
@@ -152,10 +134,21 @@ final class EvChargingPlanner
       }
       else if (farthest - meters > 25_000)
         break;
-      else if (Math.min(entry.kw(), capKw) > Math.min(best.kw(), capKw))
+      else if (ranksHigher(entry.candidate().station(), best.candidate().station(), preferredBrands, capKw))
         best = entry;
     }
     return best;
+  }
+
+  private static boolean ranksHigher(Station station, Station previous, Set<String> preferredBrands, int capKw)
+  {
+    if ((station.kw() >= FAST_KW) != (previous.kw() >= FAST_KW))
+      return station.kw() >= FAST_KW;
+    boolean preferred = preferredBrands.contains(station.brand());
+    boolean previousPreferred = preferredBrands.contains(previous.brand());
+    if (preferred != previousPreferred)
+      return preferred;
+    return Math.min(station.kw(), capKw) > Math.min(previous.kw(), capKw);
   }
 
   private static Candidate project(List<EvRoute.Sample> points, Station station)

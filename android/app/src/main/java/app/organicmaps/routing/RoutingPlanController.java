@@ -193,6 +193,7 @@ public class RoutingPlanController extends ToolbarController
 
   private void updateProgressLabels()
   {
+    mRoutingBottomMenuController.updateEvBuildStatus(!mIsPreviewingTurn);
     if (mIsPreviewingTurn)
     {
       mRoutingBottomMenuController.hideAltitudeChartAndRoutingDetails();
@@ -228,6 +229,11 @@ public class RoutingPlanController extends ToolbarController
     final boolean showStartButton = !RoutingController.get().isRulerRouterType();
     mRoutingBottomMenuController.setStartButton(showStartButton);
     mRoutingBottomMenuController.showAltitudeChartAndRoutingDetails();
+  }
+
+  void onRoutePlanHidden()
+  {
+    mRoutingBottomMenuController.updateEvBuildStatus(false);
   }
 
   public void updateBuildProgress(int progress, @NonNull Router router)

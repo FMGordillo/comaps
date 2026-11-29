@@ -6,6 +6,7 @@
   android:layout_height="wrap_content">
 
   <include layout="@layout/altitude_chart_panel" />
+  <include layout="@layout/ev_route_build_status" />
 
   <include layout="@layout/routing_bottom_panel_transit"/>
 

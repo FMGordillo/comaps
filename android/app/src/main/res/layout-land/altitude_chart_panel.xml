@@ -64,6 +64,12 @@
       tools:text="5 h 55 min • 1555km"
       tools:visibility="visible" />
 
+    <include
+      layout="@layout/ev_route_charging_panel"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="2" />
+
     <com.google.android.material.button.MaterialButton
       android:id="@+id/btn__manage_route"
       style="@style/Widget.Material3.Button.TextButton"

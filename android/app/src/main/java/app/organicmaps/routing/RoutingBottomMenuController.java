@@ -108,10 +108,11 @@ final class RoutingBottomMenuController implements View.OnClickListener
     MaterialTextView altitudeDifference = (MaterialTextView) getViewById(activity, frame, R.id.altitude_difference);
     MaterialTextView arrival = (MaterialTextView) getViewById(activity, frame, R.id.arrival);
     View actionFrame = getViewById(activity, frame, R.id.routing_action_frame);
+    MaterialTextView evBuildStatus = (MaterialTextView) getViewById(activity, frame, R.id.ev_route_build_status);
 
     return new RoutingBottomMenuController(activity, altitudeChartFrame, timeElevationLine, transitFrame, error, start,
                                            altitudeChart, time, altitudeDifference, timeVehicle, arrival, actionFrame,
-                                           listener);
+                                           evBuildStatus, listener);
   }
 
   @NonNull
@@ -127,11 +128,12 @@ final class RoutingBottomMenuController implements View.OnClickListener
                                       @NonNull ShapeableImageView altitudeChart, @NonNull MaterialTextView time,
                                       @NonNull MaterialTextView altitudeDifference,
                                       @NonNull MaterialTextView timeVehicle, @Nullable MaterialTextView arrival,
-                                      @NonNull View actionFrame, @Nullable RoutingBottomMenuListener listener)
+                                      @NonNull View actionFrame, @NonNull MaterialTextView evBuildStatus,
+                                      @Nullable RoutingBottomMenuListener listener)
   {
     mContext = context;
     mAltitudeChartFrame = altitudeChartFrame;
-    mEvRoutePanel = new EvRoutePanel(altitudeChartFrame);
+    mEvRoutePanel = new EvRoutePanel(altitudeChartFrame, evBuildStatus);
     mTimeElevationLine = timeElevationLine;
     mTransitFrame = transitFrame;
     mError = error;
@@ -183,6 +185,12 @@ final class RoutingBottomMenuController implements View.OnClickListener
   void hideAltitudeChartAndRoutingDetails()
   {
     UiUtils.hide(mAltitudeChartFrame, mTransitFrame);
+  }
+
+  void updateEvBuildStatus(boolean visible)
+  {
+    if (mEvRoutePanel.updateBuildStatus(visible))
+      hideActionFrame();
   }
 
   @SuppressLint("SetTextI18n")

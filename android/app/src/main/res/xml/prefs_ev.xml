@@ -49,16 +49,9 @@
     android:max="200"
     app:min="50"
     app:showSeekBarValue="true" />
-  <ListPreference
-    android:key="ev_network_mode"
-    android:title="@string/ev_network_mode"
-    android:defaultValue="any"
-    android:entries="@array/ev_network_modes"
-    android:entryValues="@array/ev_network_mode_values"
-    app:useSimpleSummaryProvider="true" />
-  <EditTextPreference
-    android:key="ev_network_names"
-    android:title="@string/ev_network_names"
-    android:dialogMessage="@string/ev_network_hint"
-    app:useSimpleSummaryProvider="true" />
+  <MultiSelectListPreference
+    android:key="ev_preferred_brands"
+    android:title="@string/ev_preferred_brands"
+    android:summary="@string/ev_preferred_brands_hint"
+    android:enabled="false" />
 </androidx.preference.PreferenceScreen>
