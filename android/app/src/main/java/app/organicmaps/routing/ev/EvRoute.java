@@ -2,10 +2,11 @@ package app.organicmaps.routing.ev;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public final class EvRoute
 {
-  public record Sample(double lat, double lon, double meters, double seconds) {}
+  public record Sample(double lat, double lon, double meters, double seconds, int checkpoint) {}
 
   public record Battery(double arrival, double lowest, double lowestAtMeters, boolean meetsMinimums) {}
 
@@ -13,9 +14,9 @@ public final class EvRoute
 
   public static List<Sample> decode(double[] samples)
   {
-    List<Sample> points = new ArrayList<>(samples.length / 4);
-    for (int i = 0; i < samples.length; i += 4)
-      points.add(new Sample(samples[i], samples[i + 1], samples[i + 2], samples[i + 3]));
+    List<Sample> points = new ArrayList<>(samples.length / 5);
+    for (int i = 0; i < samples.length; i += 5)
+      points.add(new Sample(samples[i], samples[i + 1], samples[i + 2], samples[i + 3], (int) samples[i + 4]));
     return points;
   }
 
@@ -28,7 +29,7 @@ public final class EvRoute
     return EvEnergy.segmentKwh(meters, 0, speed, settings) * 100 / settings.car().capacityKwh;
   }
 
-  public static Battery estimate(List<Sample> points, EvEnergy.Settings settings)
+  public static Battery estimate(List<Sample> points, EvEnergy.Settings settings, Set<Integer> chargingPoints)
   {
     double soc = settings.departure();
     double lowest = soc;
@@ -44,8 +45,22 @@ public final class EvRoute
         lowestAt = point.meters();
       }
       double minimum = i == points.size() - 1 ? settings.arrival() : settings.reserve();
-      feasible &= soc > 0 && soc >= minimum - 1e-8;
+      boolean reachable = soc > 0 && soc >= minimum - 1e-8;
+      feasible &= reachable;
+      if (reachable && chargingPoints.contains(i))
+        soc = Math.max(soc, Math.min(settings.target(), neededFrom(points, settings, i, chargingPoints)));
     }
     return new Battery(soc, lowest, lowestAt, feasible);
+  }
+
+  private static double neededFrom(List<Sample> points, EvEnergy.Settings settings, int from, Set<Integer> stops)
+  {
+    int to = from + 1;
+    while (to < points.size() - 1 && !stops.contains(to))
+      ++to;
+    double needed = to == points.size() - 1 ? settings.arrival() : settings.target();
+    for (int i = to; i > from; --i)
+      needed = Math.max(settings.reserve(), needed + segmentPercent(points.get(i - 1), points.get(i), settings));
+    return needed;
   }
 }

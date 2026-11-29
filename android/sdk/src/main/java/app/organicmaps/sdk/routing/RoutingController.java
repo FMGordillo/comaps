@@ -440,6 +440,28 @@ public class RoutingController
     resetToPlanningStateIfNavigating();
   }
 
+  public boolean addPlannedStops(@NonNull List<RouteMarkData> stops)
+  {
+    if (!isPlanning() || !isBuilt() || stops.isEmpty())
+      return false;
+
+    int transaction = Framework.nativeOpenRoutePointsTransaction();
+    for (RouteMarkData stop : stops)
+    {
+      if (!Framework.nativeCouldAddIntermediatePoint())
+      {
+        Framework.nativeCancelRoutePointsTransaction(transaction);
+        return false;
+      }
+      Framework.addRoutePoint(stop, false);
+    }
+    Framework.nativeApplyRoutePointsTransaction(transaction);
+    build();
+    if (mContainer != null)
+      mContainer.onAddedStop();
+    return true;
+  }
+
   public void removeStop(@NonNull MapObject mapObject)
   {
     RoutePointInfo info = mapObject.getRoutePointInfo();

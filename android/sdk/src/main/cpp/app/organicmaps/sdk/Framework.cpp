@@ -1431,14 +1431,19 @@ JNIEXPORT jdoubleArray JNICALL Java_app_organicmaps_sdk_Framework_nativeGetEvRou
     if (segments.empty() || route.GetSubrouteCount() == 0)
       return;
 
-    samples.reserve(4 * (segments.size() + 1));
+    samples.reserve(5 * (segments.size() + 1));
     auto const start = route.GetSubrouteAttrs(0).GetStart().ToLatLon();
-    samples.insert(samples.end(), {start.m_lat, start.m_lon, 0.0, 0.0});
-    for (auto const & segment : segments)
+    samples.insert(samples.end(), {start.m_lat, start.m_lon, 0.0, 0.0, 0.0});
+    size_t subroute = 0;
+    for (size_t i = 0; i < segments.size(); ++i)
     {
+      auto const & segment = segments[i];
+      double checkpoint = 0;
+      while (subroute + 1 < route.GetSubrouteCount() && route.GetSubrouteAttrs(subroute).GetEndSegmentIdx() <= i + 1)
+        checkpoint = static_cast<double>(++subroute);
       auto const point = segment.GetJunction().ToLatLon();
       samples.insert(samples.end(), {point.m_lat, point.m_lon, segment.GetDistFromBeginningMeters(),
-                                     segment.GetTimeFromBeginningSec()});
+                                     segment.GetTimeFromBeginningSec(), checkpoint});
     }
   });
 

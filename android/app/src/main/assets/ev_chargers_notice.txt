@@ -1,0 +1,6 @@
+EV charger data © OpenStreetMap contributors, licensed under the Open Database License.
+https://www.openstreetmap.org/copyright
+
+The bundled snapshot covers Spain, Portugal, Andorra and France, extracted from
+Geofabrik regional OpenStreetMap extracts. The snapshot and extraction script
+(scripts/build-chargers.mjs) are available at https://github.com/FMGordillo/ev-trip-planner.
