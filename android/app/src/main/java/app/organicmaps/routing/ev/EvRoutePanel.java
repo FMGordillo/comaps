@@ -177,7 +177,7 @@ public final class EvRoutePanel
   {
     if (sStations != null)
       return sStations;
-    try (var input = new GZIPInputStream(context.getAssets().open("ev_chargers.json.gz")))
+    try (var input = new GZIPInputStream(context.getAssets().open("ev_chargers.json.gzip")))
     {
       var buffer = new ByteArrayOutputStream();
       byte[] bytes = new byte[8192];
