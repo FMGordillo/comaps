@@ -193,6 +193,7 @@ public class RoutingPlanController extends ToolbarController
 
   private void updateProgressLabels()
   {
+    mRoutingBottomMenuController.updateEvBuildStatus(!mIsPreviewingTurn);
     if (mIsPreviewingTurn)
     {
       mRoutingBottomMenuController.hideAltitudeChartAndRoutingDetails();

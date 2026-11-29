@@ -1,10 +1,8 @@
 package app.organicmaps.routing.ev;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.view.View;
 import android.widget.TextView;
-import androidx.preference.PreferenceManager;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.routing.RouteMarkData;
@@ -13,31 +11,63 @@ import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.concurrency.ThreadPool;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.settings.EvSettingsFragment;
-import java.io.ByteArrayOutputStream;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.zip.GZIPInputStream;
+import java.util.Objects;
+import java.util.Set;
 import org.json.JSONException;
-import org.json.JSONObject;
 
 public final class EvRoutePanel
 {
+  private final View mPanel;
   private final TextView mSummary;
   private final TextView mCharging;
   private final View mAddStops;
-  private Request mRequest;
-  private static List<EvChargingPlanner.Station> sStations;
+  private final View mSkipStop;
+  private final TextView mBuildStatus;
+  private final Set<EvChargingPlanner.Location> mSkipped = new HashSet<>();
+  private EvChargingPlanner.Location mDestination;
+  private volatile Request mRequest;
+  private boolean mAddingStops;
 
-  private record Request(int revision, EvEnergy.Settings settings, EvChargingPlanner.Filter filter) {}
+  private record Request(int revision, EvEnergy.Settings settings, Set<String> preferredBrands,
+                         Set<EvChargingPlanner.Location> skipped) {}
 
-  public EvRoutePanel(View panel)
+  public EvRoutePanel(View panel, TextView buildStatus)
   {
+    mPanel = panel.findViewById(R.id.ev_route_charging_panel);
     mSummary = panel.findViewById(R.id.ev_route_summary);
     mCharging = panel.findViewById(R.id.ev_route_charging);
     mAddStops = panel.findViewById(R.id.ev_route_add_stops);
+    mSkipStop = panel.findViewById(R.id.ev_route_skip_stop);
+    mBuildStatus = buildStatus;
+  }
+
+  public boolean updateBuildStatus(boolean visible)
+  {
+    RoutingController routing = RoutingController.get();
+    if (!routing.isBuilt())
+      mRequest = null;
+    if (!routing.isBuilding())
+      mAddingStops = false;
+    if (!routing.isPlanning())
+      setDestination(null);
+    boolean building = visible && routing.isPlanning() && routing.isVehicleRouterType() && routing.isBuilding();
+    mBuildStatus.setVisibility(building ? View.VISIBLE : View.GONE);
+    if (building)
+      mBuildStatus.setText(mAddingStops ? R.string.ev_route_adding : R.string.ev_route_building);
+    return building;
+  }
+
+  private void setDestination(EvChargingPlanner.Location destination)
+  {
+    if (Objects.equals(mDestination, destination))
+      return;
+    mDestination = destination;
+    mSkipped.clear();
   }
 
   public void show(boolean carPlanning)
@@ -45,16 +75,16 @@ public final class EvRoutePanel
     if (!carPlanning)
     {
       mRequest = null;
-      mSummary.setVisibility(View.GONE);
+      mPanel.setVisibility(View.GONE);
       hideCharging();
       return;
     }
 
     Context context = mSummary.getContext();
-    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+    var destination = RoutingController.get().getEndPoint();
+    setDestination(destination == null ? null : new EvChargingPlanner.Location(destination.getLat(), destination.getLon()));
     var request = new Request(RoutingController.get().getRouteGeometry().mRevision, EvSettingsFragment.read(context),
-                              new EvChargingPlanner.Filter(prefs.getString("ev_network_mode", "any"),
-                                                           prefs.getString("ev_network_names", "")));
+                              EvSettingsFragment.preferredBrands(context), Set.copyOf(mSkipped));
     if (request.equals(mRequest))
       return;
 
@@ -63,12 +93,22 @@ public final class EvRoutePanel
     if (samples == null)
     {
       mRequest = null;
-      mSummary.setVisibility(View.GONE);
+      mPanel.setVisibility(View.GONE);
       return;
     }
-    mRequest = request;
-    List<EvRoute.Sample> points = EvRoute.decode(samples);
     RouteMarkData[] marks = Framework.nativeGetRoutePoints();
+    mRequest = request;
+    mSummary.setText(R.string.ev_route_estimating);
+    mPanel.setVisibility(View.VISIBLE);
+    ThreadPool.getWorker().execute(() -> {
+      if (request == mRequest)
+        estimate(request, samples, marks);
+    });
+  }
+
+  private void estimate(Request request, double[] samples, RouteMarkData[] marks)
+  {
+    List<EvRoute.Sample> points = EvRoute.decode(samples);
     var chargingPoints = new HashSet<Integer>();
     List<String> added = new ArrayList<>();
     boolean missed = false;
@@ -95,12 +135,21 @@ public final class EvRoutePanel
       missed |= !visited;
     }
     EvRoute.Battery battery = EvRoute.estimate(points, request.settings(), chargingPoints);
+    boolean missedStop = missed;
+    UiThread.run(() -> showEstimate(request, points, battery, added, missedStop));
+  }
+
+  private void showEstimate(Request request, List<EvRoute.Sample> points, EvRoute.Battery battery, List<String> added,
+                            boolean missed)
+  {
+    if (!isCurrent(request))
+      return;
+    Context context = mSummary.getContext();
     String summary = context.getString(R.string.ev_route_summary, displayPercent(battery.arrival()),
                                        displayPercent(battery.lowest()), battery.lowestAtMeters() / 1000);
     if (!battery.meetsMinimums())
       summary += "\n" + context.getString(R.string.ev_charge_needed);
     mSummary.setText(summary);
-    mSummary.setVisibility(View.VISIBLE);
     if (!added.isEmpty())
     {
       mCharging.setText(context.getString(R.string.ev_route_added_stops, String.join(", ", added)) + "\n"
@@ -116,6 +165,8 @@ public final class EvRoutePanel
     mCharging.setVisibility(View.GONE);
     mAddStops.setVisibility(View.GONE);
     mAddStops.setOnClickListener(null);
+    mSkipStop.setVisibility(View.GONE);
+    mSkipStop.setOnClickListener(null);
   }
 
   private void planStops(Context context, List<EvRoute.Sample> points, Request request)
@@ -123,10 +174,15 @@ public final class EvRoutePanel
     mCharging.setText(R.string.ev_route_finding_stops);
     mCharging.setVisibility(View.VISIBLE);
     ThreadPool.getWorker().execute(() -> {
+      if (request != mRequest)
+        return;
       List<EvChargingPlanner.Stop> stops = null;
       try
       {
-        stops = EvChargingPlanner.plan(points, loadStations(context), request.settings(), request.filter());
+        var stations = EvChargingStations.stations(context);
+        if (request != mRequest)
+          return;
+        stops = EvChargingPlanner.plan(points, stations, request.settings(), request.preferredBrands(), request.skipped());
       }
       catch (IOException | JSONException ignored)
       {}
@@ -135,11 +191,16 @@ public final class EvRoutePanel
     });
   }
 
-  private void showStops(Request request, List<EvChargingPlanner.Stop> stops)
+  private boolean isCurrent(Request request)
   {
     RoutingController routing = RoutingController.get();
-    if (request != mRequest || !routing.isPlanning() || !routing.isBuilt()
-        || routing.getRouteGeometry().mRevision != request.revision())
+    return request == mRequest && routing.isPlanning() && routing.isVehicleRouterType() && routing.isBuilt()
+        && routing.getRouteGeometry().mRevision == request.revision();
+  }
+
+  private void showStops(Request request, List<EvChargingPlanner.Stop> stops)
+  {
+    if (!isCurrent(request))
       return;
     if (stops == null || stops.isEmpty())
     {
@@ -162,40 +223,28 @@ public final class EvRoutePanel
     }
     mCharging.setText(context.getString(R.string.ev_route_proposed_stops, String.join("\n", labels)));
     mAddStops.setOnClickListener(view -> {
-      if (request == mRequest && routing.getRouteGeometry().mRevision == request.revision())
-      {
-        if (!routing.addPlannedStops(marks))
-          mCharging.setText(R.string.ev_route_cannot_add_stops);
-        view.setVisibility(View.GONE);
-      }
+      if (!isCurrent(request))
+        return;
+      hideCharging();
+      mAddingStops = true;
+      if (RoutingController.get().addPlannedStops(marks))
+        return;
+      mAddingStops = false;
+      mCharging.setText(R.string.ev_route_cannot_add_stops);
+      mCharging.setVisibility(View.VISIBLE);
     });
     mAddStops.setVisibility(View.VISIBLE);
-  }
-
-  private static synchronized List<EvChargingPlanner.Station> loadStations(Context context)
-      throws IOException, JSONException
-  {
-    if (sStations != null)
-      return sStations;
-    try (var input = new GZIPInputStream(context.getAssets().open("ev_chargers.json.gzip")))
-    {
-      var buffer = new ByteArrayOutputStream();
-      byte[] bytes = new byte[8192];
-      for (int count; (count = input.read(bytes)) != -1;)
-        buffer.write(bytes, 0, count);
-      var rows = new JSONObject(new String(buffer.toByteArray(), StandardCharsets.UTF_8)).getJSONArray("stations");
-      List<EvChargingPlanner.Station> stations = new ArrayList<>(rows.length());
-      for (int i = 0; i < rows.length(); ++i)
-      {
-        var row = rows.getJSONArray(i);
-        stations.add(new EvChargingPlanner.Station(row.getDouble(0), row.getDouble(1), row.getString(2),
-                                                   row.isNull(3) ? "" : row.getString(3),
-                                                   row.isNull(4) ? "" : row.getString(4),
-                                                   row.isNull(5) ? "" : row.getString(5), row.optDouble(6, 0)));
-      }
-      sStations = stations;
-      return sStations;
-    }
+    mSkipStop.setOnClickListener(view -> new MaterialAlertDialogBuilder(context)
+        .setTitle(R.string.ev_route_skip_title)
+        .setItems(labels.toArray(CharSequence[]::new), (dialog, index) -> {
+          if (!isCurrent(request))
+            return;
+          mSkipped.add(stops.get(index).candidate().station().location());
+          show(true);
+        })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show());
+    mSkipStop.setVisibility(View.VISIBLE);
   }
 
   private static int displayPercent(double percent)

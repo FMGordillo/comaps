@@ -11,13 +11,17 @@
   <string name="ev_target_error">Charge target must be above the en-route reserve.</string>
   <string name="ev_route_summary">Estimated arrival: %1$d%% · Lowest: %2$d%% at %3$.1f km\nFlat-road estimate</string>
   <string name="ev_charge_needed">Charging needed to meet your battery minimums.</string>
-  <string name="ev_network_mode">Charging networks</string>
-  <string name="ev_network_names">Network names</string>
-  <string name="ev_network_hint">Enter names separated by commas, for example: Ionity, Tesla Supercharger.</string>
+  <string name="ev_preferred_brands">Preferred charging brands</string>
+  <string name="ev_preferred_brands_hint">Favor these brands when suitable. Other chargers are still allowed.</string>
   <string name="ev_route_add_stops">Add charging stops</string>
+  <string name="ev_route_skip_stop">Skip a charger</string>
+  <string name="ev_route_skip_title">Skip a charger for this route</string>
+  <string name="ev_route_building">Building driving route…</string>
+  <string name="ev_route_adding">Adding stops and rebuilding route…</string>
+  <string name="ev_route_estimating">Estimating battery use…</string>
   <string name="ev_route_finding_stops">Finding offline CCS chargers…</string>
   <string name="ev_route_chargers_unavailable">Offline charger data unavailable.</string>
-  <string name="ev_route_no_stops">No feasible stops in the offline CCS data for Spain, Portugal, Andorra and France. Try more networks or charge before leaving.</string>
+  <string name="ev_route_no_stops">No feasible stops in the offline CCS data for Spain, Portugal, Andorra and France. Try charging before leaving.</string>
   <string name="ev_route_cannot_add_stops">Could not add charging stops to this route.</string>
   <string name="ev_route_proposed_stops">Proposed CCS stops (before detours):\n%1$s</string>
   <string name="ev_route_stop">%1$s · %2$d kW · %3$d min</string>
@@ -25,16 +29,6 @@
   <string name="ev_route_added_stops">CCS stops: %1$s</string>
   <string name="ev_route_check_stops">Confirm charger access and availability before leaving.</string>
   <string name="ev_route_missed_stop">The routing engine could not reach every stop. Do not rely on this charging plan.</string>
-  <string-array name="ev_network_modes">
-    <item>Any network</item>
-    <item>Only listed networks</item>
-    <item>Exclude listed networks</item>
-  </string-array>
-  <string-array name="ev_network_mode_values" translatable="false">
-    <item>any</item>
-    <item>only</item>
-    <item>exclude</item>
-  </string-array>
   <string-array name="ev_cars">
     <item>Renault 5 E-Tech 52 kWh</item>
     <item>Renault 5 E-Tech 40 kWh</item>
