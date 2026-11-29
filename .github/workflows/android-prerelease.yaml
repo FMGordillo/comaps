@@ -43,26 +43,13 @@ jobs:
         with:
           key: android-prerelease-arm64
 
-      - name: Build signed ARM64 APK
+      - name: Build F-Droid ARM64 debug APK
         shell: bash
         working-directory: android
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEY_PROPERTIES_BASE64: ${{ secrets.ANDROID_KEY_PROPERTIES_BASE64 }}
-        run: |
-          if [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$ANDROID_KEY_PROPERTIES_BASE64" ]]; then
-            echo '::error::Set ANDROID_KEYSTORE_BASE64 and ANDROID_KEY_PROPERTIES_BASE64 repository secrets.'
-            exit 1
-          fi
-          umask 077
-          trap 'rm -f -- app/secure.properties.test "$RUNNER_TEMP/comaps-prerelease.jks"' EXIT
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/comaps-prerelease.jks"
-          printf '%s' "$ANDROID_KEY_PROPERTIES_BASE64" | base64 --decode > app/secure.properties.test
-          printf "\n%s\n" "ext.secretTestStoreFile = System.getenv('RUNNER_TEMP') + '/comaps-prerelease.jks'" >> app/secure.properties.test
-          unset ANDROID_KEYSTORE_BASE64 ANDROID_KEY_PROPERTIES_BASE64
-          ./gradlew -Parm64 assembleFdroidBeta
+        run: ./gradlew -Parm64 assembleFdroidDebug
 
       - name: Publish prerelease APK
         shell: bash
@@ -70,7 +57,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
-          apks=(android/app/build/outputs/apk/fdroid/beta/CoMaps-*.apk)
+          apks=(android/app/build/outputs/apk/fdroid/debug/CoMaps-*.apk)
           if (( ${#apks[@]} != 1 )); then
             echo '::error::Expected one F-Droid ARM64 APK.'
             exit 1

@@ -32,7 +32,6 @@ android {
                 cFlags += listOf("-fno-function-sections", "-fno-data-sections", "-Wno-extern-c-compat")
                 arguments += listOf(
                     "-DANDROID_TOOLCHAIN=clang",
-                    "-DCMAKE_ANDROID_NDK_VERSION=${android.ndkVersion}",
                     "-DANDROID_STL=c++_static",
                     "-DSKIP_TESTS=ON",
                     "-DSKIP_TOOLS=ON",
