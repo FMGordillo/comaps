@@ -24,7 +24,9 @@ jobs:
           persist-credentials: false
 
       - name: Check out submodules from upstream
-        run: git -c remote.origin.url=https://codeberg.org/comaps/comaps.git submodule update --init --recursive --depth 1 --jobs "$(nproc)"
+        run: |
+          git -c remote.origin.url=https://codeberg.org/comaps/comaps.git submodule init
+          git submodule update --init --recursive --depth 1 --jobs "$(nproc)"
 
       - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287 # v5.3.0
         with:
