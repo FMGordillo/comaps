@@ -9,6 +9,8 @@
   <string name="ev_temperature">Outside temperature (°C)</string>
   <string name="ev_calibration">Consumption calibration (%)</string>
   <string name="ev_target_error">Charge target must be above the en-route reserve.</string>
+  <string name="ev_route_summary">Estimated arrival: %1$d%% · Lowest: %2$d%% at %3$.1f km\nFlat-road estimate</string>
+  <string name="ev_charge_needed">Charging needed to meet your battery minimums.</string>
   <string-array name="ev_cars">
     <item>Renault 5 E-Tech 52 kWh</item>
     <item>Renault 5 E-Tech 40 kWh</item>

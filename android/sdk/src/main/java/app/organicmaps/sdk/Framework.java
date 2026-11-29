@@ -228,6 +228,9 @@ public class Framework
   public static native JunctionInfo[] nativeGetRouteJunctionPoints(double maxDistM);
 
   @Nullable
+  public static native double[] nativeGetEvRouteSamples();
+
+  @Nullable
   public static native final int[] nativeGenerateRouteAltitudeChartBits(int width, int height,
                                                                         RouteAltitudeLimits routeAltitudeLimits);
 

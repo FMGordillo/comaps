@@ -1417,6 +1417,40 @@ JNIEXPORT jobjectArray JNICALL Java_app_organicmaps_sdk_Framework_nativeGetRoute
   return CreateJunctionInfoArray(env, result);
 }
 
+JNIEXPORT jdoubleArray JNICALL Java_app_organicmaps_sdk_Framework_nativeGetEvRouteSamples(JNIEnv * env, jclass)
+{
+  auto const & manager = frm()->GetRoutingManager();
+  auto const & session = manager.RoutingSession();
+  if (manager.GetRouter() != routing::RouterType::Vehicle || !session.IsRouteValid())
+    return nullptr;
+
+  vector<jdouble> samples;
+  session.RouteCall([&samples](routing::Route const & route)
+  {
+    auto const & segments = route.GetRouteSegments();
+    if (segments.empty() || route.GetSubrouteCount() == 0)
+      return;
+
+    samples.reserve(4 * (segments.size() + 1));
+    auto const start = route.GetSubrouteAttrs(0).GetStart().ToLatLon();
+    samples.insert(samples.end(), {start.m_lat, start.m_lon, 0.0, 0.0});
+    for (auto const & segment : segments)
+    {
+      auto const point = segment.GetJunction().ToLatLon();
+      samples.insert(samples.end(), {point.m_lat, point.m_lon, segment.GetDistFromBeginningMeters(),
+                                     segment.GetTimeFromBeginningSec()});
+    }
+  });
+
+  if (samples.empty())
+    return nullptr;
+  auto const size = static_cast<jsize>(samples.size());
+  auto const result = env->NewDoubleArray(size);
+  if (result != nullptr)
+    env->SetDoubleArrayRegion(result, 0, size, samples.data());
+  return result;
+}
+
 JNIEXPORT jintArray JNICALL Java_app_organicmaps_sdk_Framework_nativeGenerateRouteAltitudeChartBits(
     JNIEnv * env, jclass, jint width, jint height, jobject routeAltitudeLimits)
 {

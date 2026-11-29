@@ -29,6 +29,7 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
+import app.organicmaps.routing.ev.EvRoutePanel;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.bookmarks.data.DistanceAndAzimut;
 import app.organicmaps.sdk.routing.RouteMarkData;
@@ -61,6 +62,7 @@ final class RoutingBottomMenuController implements View.OnClickListener
   private final View mTimeElevationLine;
   @NonNull
   private final View mAltitudeChartFrame;
+  private final EvRoutePanel mEvRoutePanel;
   @NonNull
   private final View mTransitFrame;
   @NonNull
@@ -129,6 +131,7 @@ final class RoutingBottomMenuController implements View.OnClickListener
   {
     mContext = context;
     mAltitudeChartFrame = altitudeChartFrame;
+    mEvRoutePanel = new EvRoutePanel(altitudeChartFrame);
     mTimeElevationLine = timeElevationLine;
     mTransitFrame = transitFrame;
     mError = error;
@@ -370,6 +373,8 @@ final class RoutingBottomMenuController implements View.OnClickListener
 
   private void showRoutingDetails()
   {
+    RoutingController routing = RoutingController.get();
+    mEvRoutePanel.show(routing.isPlanning() && routing.isVehicleRouterType());
     final RoutingInfo rinfo = RoutingController.get().getCachedRoutingInfo();
     if (rinfo == null)
     {
