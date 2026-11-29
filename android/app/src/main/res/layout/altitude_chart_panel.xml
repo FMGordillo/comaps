@@ -69,6 +69,11 @@
         android:ellipsize="end"
         tools:text="5 h 55 min • 1555km"
         tools:visibility="visible" />
+      <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/ev_route_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
