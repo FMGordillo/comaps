@@ -6,4 +6,6 @@
   android:padding="@dimen/margin_base"
   android:textAppearance="@style/MwmTextAppearance.Body3"
   android:accessibilityLiveRegion="polite"
+  android:maxLines="3"
+  android:ellipsize="end"
   android:visibility="gone" />

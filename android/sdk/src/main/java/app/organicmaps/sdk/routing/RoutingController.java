@@ -1,5 +1,6 @@
 package app.organicmaps.sdk.routing;
 
+import android.os.SystemClock;
 import android.text.TextUtils;
 import androidx.annotation.IntRange;
 import androidx.annotation.MainThread;
@@ -79,6 +80,7 @@ public class RoutingController
   @Nullable
   private RouteMarkType mWaitingPoiPickType = null;
   private int mLastBuildProgress;
+  private long mBuildStartedAt;
   private Router mLastRouterType;
 
   private boolean mHasContainerSavedState;
@@ -98,6 +100,7 @@ public class RoutingController
 
   private int mInvalidRoutePointsTransactionId;
   private int mRemovingIntermediatePointsTransactionId;
+  private int mPlannedStopsTransactionId;
 
   @SuppressWarnings("FieldCanBeLocal")
   private final RoutingListener mRoutingListener = new RoutingListener() {
@@ -235,6 +238,10 @@ public class RoutingController
       mLastBuildProgress = 0;
       updateProgress();
     }
+    else
+    {
+      updatePlan();
+    }
 
     if (isDrivingOptionsBuildError())
       mContainer.onDrivingOptionsBuildError();
@@ -309,6 +316,7 @@ public class RoutingController
     mLastRouterType = Router.getLastUsed();
     mInvalidRoutePointsTransactionId = Framework.nativeInvalidRoutePointsTransactionId();
     mRemovingIntermediatePointsTransactionId = mInvalidRoutePointsTransactionId;
+    mPlannedStopsTransactionId = mInvalidRoutePointsTransactionId;
 
     Framework.nativeSetRoutingListener(mRoutingListener);
     Framework.nativeSetRouteProgressListener(mRoutingProgressListener);
@@ -350,6 +358,8 @@ public class RoutingController
 
     Logger.d(TAG, "build");
     mLastBuildProgress = 0;
+    mLastMissingMaps = null;
+    mBuildStartedAt = SystemClock.elapsedRealtime();
 
     setBuildState(BuildState.BUILDING);
     if (mContainer != null)
@@ -419,6 +429,7 @@ public class RoutingController
   {
     Logger.d(TAG, "start");
 
+    commitPlannedStops();
     // This saving is needed just for situation when the user starts navigation
     // and then app crashes. So, the previous route will be restored on the next app launch.
     saveRoute();
@@ -433,6 +444,7 @@ public class RoutingController
 
   public void addStop(@NonNull MapObject mapObject)
   {
+    commitPlannedStops();
     addRoutePoint(RouteMarkType.Intermediate, mapObject);
     build();
     if (mContainer != null)
@@ -455,11 +467,36 @@ public class RoutingController
       }
       Framework.addRoutePoint(stop, false);
     }
-    Framework.nativeApplyRoutePointsTransaction(transaction);
+    commitPlannedStops();
+    mPlannedStopsTransactionId = transaction;
     build();
     if (mContainer != null)
       mContainer.onAddedStop();
     return true;
+  }
+
+  public boolean canUndoPlannedStops()
+  {
+    return isPlanning() && isVehicleRouterType() && mPlannedStopsTransactionId != mInvalidRoutePointsTransactionId;
+  }
+
+  public boolean cancelOrUndoPlannedStops()
+  {
+    if (!canUndoPlannedStops())
+      return cancel();
+
+    Framework.nativeCancelRoutePointsTransaction(mPlannedStopsTransactionId);
+    mPlannedStopsTransactionId = mInvalidRoutePointsTransactionId;
+    build();
+    return true;
+  }
+
+  private void commitPlannedStops()
+  {
+    if (mPlannedStopsTransactionId == mInvalidRoutePointsTransactionId)
+      return;
+    Framework.nativeApplyRoutePointsTransaction(mPlannedStopsTransactionId);
+    mPlannedStopsTransactionId = mInvalidRoutePointsTransactionId;
   }
 
   public void removeStop(@NonNull MapObject mapObject)
@@ -478,6 +515,7 @@ public class RoutingController
 
   public void launchPlanning()
   {
+    commitPlannedStops();
     build();
     setState(State.PREPARE);
     startPlanning();
@@ -535,6 +573,7 @@ public class RoutingController
     Logger.d(TAG, "cancelInternal");
 
     mWaitingPoiPickType = null;
+    mLastMissingMaps = null;
 
     setBuildState(BuildState.NONE);
     setState(State.NONE);
@@ -679,6 +718,22 @@ public class RoutingController
   public BuildState getBuildState()
   {
     return mBuildState;
+  }
+
+  public int getBuildProgress()
+  {
+    return mLastBuildProgress;
+  }
+
+  public long getBuildElapsedSeconds()
+  {
+    return (SystemClock.elapsedRealtime() - mBuildStartedAt) / 1000;
+  }
+
+  @NonNull
+  public List<String> getMissingMaps()
+  {
+    return mLastMissingMaps == null ? List.of() : List.of(mLastMissingMaps);
   }
 
   @Nullable
@@ -906,6 +961,7 @@ public class RoutingController
     if (router == mLastRouterType)
       return;
 
+    commitPlannedStops();
     mLastRouterType = router;
     Router.set(router);
 
@@ -930,6 +986,7 @@ public class RoutingController
 
   private void applyRemovingIntermediatePointsTransaction()
   {
+    commitPlannedStops();
     // We have to apply removing intermediate points transaction each time
     // we add/remove route points in the taxi mode.
     if (mRemovingIntermediatePointsTransactionId == mInvalidRoutePointsTransactionId)

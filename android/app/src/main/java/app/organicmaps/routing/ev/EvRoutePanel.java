@@ -1,10 +1,13 @@
 package app.organicmaps.routing.ev;
 
 import android.content.Context;
+import android.text.TextUtils;
+import android.text.format.DateUtils;
 import android.view.View;
 import android.widget.TextView;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingController;
@@ -28,10 +31,11 @@ public final class EvRoutePanel
   private final View mAddStops;
   private final View mSkipStop;
   private final TextView mBuildStatus;
+  private final Runnable mRefreshBuildStatus = this::refreshBuildStatus;
   private final Set<EvChargingPlanner.Location> mSkipped = new HashSet<>();
   private EvChargingPlanner.Location mDestination;
   private volatile Request mRequest;
-  private boolean mAddingStops;
+  private String mAddingStops;
 
   private record Request(int revision, EvEnergy.Settings settings, Set<String> preferredBrands,
                          Set<EvChargingPlanner.Location> skipped) {}
@@ -51,17 +55,56 @@ public final class EvRoutePanel
     RoutingController routing = RoutingController.get();
     if (!routing.isBuilt())
       mRequest = null;
-    if (!routing.isBuilding())
-      mAddingStops = false;
+    if (!routing.isBuilding() || !routing.canUndoPlannedStops())
+      mAddingStops = null;
     if (!routing.isPlanning())
       setDestination(null);
     else if (routing.isBuilding() && !mSkipped.isEmpty())
       updateDestination();
-    boolean building = visible && routing.isPlanning() && routing.isVehicleRouterType() && routing.isBuilding();
-    mBuildStatus.setVisibility(building ? View.VISIBLE : View.GONE);
+    boolean carPlanning = visible && routing.isPlanning() && routing.isVehicleRouterType();
+    boolean building = carPlanning && routing.isBuilding();
+    var missingMaps = carPlanning && !building ? routing.getMissingMaps() : List.<String>of();
+    mBuildStatus.removeCallbacks(mRefreshBuildStatus);
+    mBuildStatus.setVisibility(building || !missingMaps.isEmpty() ? View.VISIBLE : View.GONE);
     if (building)
-      mBuildStatus.setText(mAddingStops ? R.string.ev_route_adding : R.string.ev_route_building);
-    return building;
+    {
+      refreshBuildStatus();
+    }
+    else if (!missingMaps.isEmpty())
+    {
+      var names = new ArrayList<String>(missingMaps.size());
+      for (String id : missingMaps)
+      {
+        String name = MapManager.nativeGetName(id);
+        names.add(TextUtils.isEmpty(name) ? id : name);
+      }
+      mBuildStatus.setText(
+          mBuildStatus.getContext().getString(R.string.ev_route_missing_maps, String.join(", ", names)));
+    }
+    return building || !missingMaps.isEmpty();
+  }
+
+  private void refreshBuildStatus()
+  {
+    RoutingController routing = RoutingController.get();
+    if (!routing.isBuilding() || mBuildStatus.getVisibility() != View.VISIBLE)
+      return;
+
+    String elapsed = DateUtils.formatElapsedTime(routing.getBuildElapsedSeconds());
+    String text = formatBuildStatus(mBuildStatus.getContext(), mAddingStops, routing.getBuildProgress(), elapsed);
+    if (!TextUtils.equals(text, mBuildStatus.getText()))
+      mBuildStatus.setText(text);
+    if (mBuildStatus.isAttachedToWindow())
+      mBuildStatus.postDelayed(mRefreshBuildStatus, 5_000);
+  }
+
+  static String formatBuildStatus(Context context, String addingStops, int progress, String elapsed)
+  {
+    // shortcut: show the planned stops, not an active leg, until native progress reports the leg index.
+    String stage = addingStops == null ? context.getString(R.string.ev_route_building)
+                                       : context.getString(R.string.ev_route_adding, addingStops);
+    return progress > 0 ? context.getString(R.string.ev_route_build_progress, stage, progress, elapsed)
+                        : context.getString(R.string.ev_route_build_elapsed, stage, elapsed);
   }
 
   private void setDestination(EvChargingPlanner.Location destination)
@@ -233,10 +276,13 @@ public final class EvRoutePanel
       if (!isCurrent(request))
         return;
       hideCharging();
-      mAddingStops = true;
+      var names = new ArrayList<String>(marks.size());
+      for (RouteMarkData mark : marks)
+        names.add(mark.mTitle);
+      mAddingStops = String.join(", ", names);
       if (RoutingController.get().addPlannedStops(marks))
         return;
-      mAddingStops = false;
+      mAddingStops = null;
       mCharging.setText(R.string.ev_route_cannot_add_stops);
       mCharging.setVisibility(View.VISIBLE);
     });

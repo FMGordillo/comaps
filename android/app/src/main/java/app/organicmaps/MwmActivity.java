@@ -1309,8 +1309,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     final RoutingController routingController = RoutingController.get();
     if (!closeBottomSheet(MAIN_MENU_ID) && !closeBottomSheet(LAYERS_MENU_ID) && !collapseNavMenu() && !closePlacePage()
         && !closeSearchToolbar(true, true) && !closeSidePanel() && !closePositionChooser()
-        && !exitRoutePreviewIfPreviewing()
-        && !routingController.resetToPlanningStateIfNavigating() && !routingController.cancel())
+        && !exitRoutePreviewIfPreviewing() && !routingController.resetToPlanningStateIfNavigating()
+        && !routingController.cancelOrUndoPlannedStops())
     {
       try
       {
