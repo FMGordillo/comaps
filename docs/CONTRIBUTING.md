@@ -87,6 +87,11 @@ All contributions to CoMaps repositories should be submitted via
 [pull requests](https://forgejo.org/docs/latest/user/pull-requests-and-git-flow/)
 and signed-off with the [Developers Certificate of Origin](#legal-requirements).
 
+Each pull request should include a changelog fragment under
+[`changelog.d/`](../changelog.d/README.md) named `<PR-number>.<type>.md`
+(`added`, `changed`, `fixed`, or `removed`), or carry the `no-changelog` label
+for changes that do not need a changelog entry.
+
 Each pull request is reviewed by CoMaps maintainers to ensure its quality.
 Sometimes the review process even for smallest commits can be very thorough.
 

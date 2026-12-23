@@ -123,7 +123,8 @@ A community-led free & open source maps app based on [OpenStreetMap](https://www
 You can help by donating, contributing code, translating, or by telling others about it. To build the best maps app there is a need for software development, design, product, community development, and other areas. Reach out to us and let us know how you want to help.
 
 - Build instructions: [docs/INSTALL.md](docs/INSTALL.md)  
-- Contribution guide: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)
+- Contribution guide: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)  
+- Changelog fragments: [changelog.d/README.md](changelog.d/README.md) (each PR adds a fragment under `changelog.d/` or uses the `no-changelog` label)
 
 There is a dedicated [Zulip](https://codeberg.org/comaps/Governance/src/branch/main/contribute.md#3-team-messaging) chat for active contributors.
 
